@@ -2,9 +2,6 @@
 
 > Unit coverage for the `ApiKey` scheme (`X-API-KEY`). Source: `RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs`.
 
-# Authentication
-# Authentication
-
 ## 1. Strategy
 
 * **Type:** pure unit tests, no `WebApplicationFactory` or network.
