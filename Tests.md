@@ -28,7 +28,7 @@ return new ApiKeyAuthenticationHandler(optionsMonitorMock.Object, NullLoggerFact
 |---|------|------|-------|--------|
 | 1 | `HandleAuthenticateAsync_Fail_WhenSecretKeyIsEmptyOrNotProvided` | `Theory` `""`, `null` | `SecretKey = ""/null`, sin header | `!Succeeded`, `Failure.Message == "API key is not configured on the server."` |
 | 2 | `HandleAuthenticateAsync_NoResult_NoHeaderProvided` | `Fact` | `SecretKey = "test-secret-key"`, sin header | `!Succeeded`, `Failure == null`, `None == true` → resulta en 401 por `Authorize` |
-| 3 | `HandleAuthenticateAsync_Fail_InvalidApiKey` | `Fact` | `SecretKey = "test-secret-key"`, header `"invalid-api"` | `!Succeeded`, `Failure.Message == "Invalid API key."` (cubre longitud distinta + `FixedTimeEquals`) |
+| 3 | `HandleAuthenticateAsync_Fail_InvalidApiKey` | `Fact` | `SecretKey = "test-secret-key"`, header `"invalid-api"` | `!Succeeded`, `Failure.Message == "Invalid API key."` (cover length + `FixedTimeEquals`) |
 | 4 | `HandleAuthenticateAsync_Success_WhenKeyMatches` | `Fact` | `SecretKey = "test-secret-key"`, header igual | `Succeeded`, `Principal.Identity.Name == "static-client"` |
 
 ## 3. Mapeo a ramas del Handler
@@ -37,7 +37,7 @@ return new ApiKeyAuthenticationHandler(optionsMonitorMock.Object, NullLoggerFact
 |-------------------------------------|--------------------|
 | `string.IsNullOrEmpty(secretKey)` | #1 (x2) |
 | `!TryGetValue(ApiKeyHeaderName)` | #2 |
-| `FixedTimeEquals == false` / longitud distinta | #3 |
+| `FixedTimeEquals == false` / length | #3 |
 | `Success(ticket)` + claims `static-client` / `client_id` | #4 |
 
 Cobertura: 100% de ramas del método.
