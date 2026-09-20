@@ -20,6 +20,7 @@ Shared helper (`CreateHandler()` lines 91-99):
 var optionsMonitorMock = new Mock<IOptionsMonitor<ApiKeyAuthenticationOptions>>();
 optionsMonitorMock.Setup(m => m.Get(It.IsAny<string>())).Returns(apiOptions);
 return new ApiKeyAuthenticationHandler(optionsMonitorMock.Object, NullLoggerFactory.Instance, UrlEncoder.Default);
+````
 
 <html>
 <body>
