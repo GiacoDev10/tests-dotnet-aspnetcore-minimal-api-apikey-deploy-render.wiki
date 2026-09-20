@@ -22,7 +22,7 @@ optionsMonitorMock.Setup(m => m.Get(It.IsAny<string>())).Returns(apiOptions);
 return new ApiKeyAuthenticationHandler(optionsMonitorMock.Object, NullLoggerFactory.Instance, UrlEncoder.Default);
 ````
 
-## 2. Matriz de tests (4 casos / 5 ejecuciones)
+## 2. Test Matrix (4 cases / 5 runs)
 
 | # | Test | Tipo | Setup | Assert |
 |---|------|------|-------|--------|
@@ -31,7 +31,7 @@ return new ApiKeyAuthenticationHandler(optionsMonitorMock.Object, NullLoggerFact
 | 3 | `HandleAuthenticateAsync_Fail_InvalidApiKey` | `Fact` | `SecretKey = "test-secret-key"`, header `"invalid-api"` | `!Succeeded`, `Failure.Message == "Invalid API key."` (cover length + `FixedTimeEquals`) |
 | 4 | `HandleAuthenticateAsync_Success_WhenKeyMatches` | `Fact` | `SecretKey = "test-secret-key"`, header igual | `Succeeded`, `Principal.Identity.Name == "static-client"` |
 
-## 3. Mapeo a ramas del Handler
+## 3. Handler Branch Mapping
 
 | Rama en `HandleAuthenticateAsync()` | Test que la cubre |
 |-------------------------------------|--------------------|
@@ -42,7 +42,7 @@ return new ApiKeyAuthenticationHandler(optionsMonitorMock.Object, NullLoggerFact
 
 Cobertura: 100% de ramas del método.
 
-## 4. Cómo ejecutar
+## 4. How to Run
 
 ```bash
 dotnet test
