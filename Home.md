@@ -1,5 +1,3 @@
-# RestFullMinimalApi-ApiKey — Wiki
-
 > Training project for a Minimal API in ASP.NET Core (.NET 10) with API Key authentication, OpenAPI + Scalar documentation, and containerized deployment on Render.com.
 
 ## 1. Goal
