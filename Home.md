@@ -111,17 +111,6 @@ docker run -p 8080:8080 -e SecretKey="***" restfullapikey
 
 Docker ports: `8080, 8081`. Manual testing with `RestFullApiKey.http` or Scalar at `https://localhost:xxxx/scalar/v1`.
 
-## 7. Render.com Deployment
-
-1. Connect the repo or push the Docker image.
-2. Set Env Vars: `SecretKey=***`, `ASPNETCORE_URLS=http://+:8080`.
-3. Deploy and validate with `/` and `/secure` + `X-API-KEY` header.
-4. Note: OpenAPI/Scalar are only mapped in `Development` — to validate in the cloud you need to enable them or use another tool.
-
-## 8. Tests
-
-`RestFullApiKeyTests/ExampleTest.cs` — placeholder only (`2+2==4`). Pending: handler tests (valid/invalid/missing key, constant-time comparison) and `/secure` integration tests.
-
 ## 9. Security and Current Limitations
 
 - ✅ No secrets in code, constant-time comparison, native Auth scheme.
