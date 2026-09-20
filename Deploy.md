@@ -1,4 +1,4 @@
-## 7. Render.com Deployment (Pending verify process)
+## Render.com Deployment (Pending verify process)
 
 1. Connect the repo or push the Docker image.
 2. Set Env Vars: `SecretKey=***`, `ASPNETCORE_URLS=http://+:8080`.
