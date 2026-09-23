@@ -44,15 +44,18 @@ RestFullMinimalApi-ApiKey/
 
 ## 4. Architecture / How It Works
 
-### 4.1 `Program.cs:5-34`
+### 4.1 `Program.cs:5-31`
 
-1. Reads `SecretKey` from `builder.Configuration["SecretKey"]`.
-2. Registers `AddOpenApi()`, `AddAuthentication("ApiKey").AddScheme<ApiKey...>()`, `AddAuthorization()`.
-3. Only in `Development`: `MapOpenApi()` + `MapScalarApiReference()`.
-4. `UseHttpsRedirection()`.
-5. Endpoints:
-   - `GET /` → public
-   - `GET /secure` → `RequireAuthorization()`
+1. Reads `SecretKey` once from `builder.Configuration["SecretKey"]` (User Secrets locally, Env Var on Docker/Render).
+2. Registers docs with `AddOpenApi()`.
+3. Registers all auth in one line via extension: `AddApiKeySecurity(secretKey)`.
+4. Only in `Development`: `MapOpenApi()` + `MapScalarApiReference()`.
+5. `UseHttpsRedirection()`.
+6. Endpoints:
+   - `GET /` → public, returns `Hello world!`
+   - `GET /secure` → `RequireAuthorization()`, returns `Hello secure world! {secretKey}`
+
+No `AddAuthentication` / `AddScheme` / `AddAuthorization` inline anymore — all delegated to the extension.
 
 ### 4.2 API Key Auth
 
@@ -61,14 +64,17 @@ RestFullMinimalApi-ApiKey/
 ```csharp
 DefaultScheme = "ApiKey";
 ApiKeyHeaderName = "X-API-KEY";
+string? SecretKey { get; set; }
 ```
 
-**`Security/ApiKeyAuthenticationHandler.cs:22-52`:**
+Security/ApiKeyAuthenticationHandler.cs:17-50:
 
-1. If `SecretKey` is not configured → `Fail("API key is not configured...")`.
-2. If `X-API-KEY` header is missing → `NoResult()` (results in 401 via `[Authorize]`).
-3. Comparison with `CryptographicOperations.FixedTimeEquals` (timing-attack safe).
-4. If OK → `ClaimsPrincipal` with `static-client` + `AuthenticationTicket`.
+1. Reads Options.SecretKey (injected via the extension, no IConfiguration in the handler).
+2. If null/empty → Fail("API key is not configured...").
+3. If X-API-KEY header missing → NoResult() (results in 401 via Authorize).
+4. Compares with CryptographicOperations.FixedTimeEquals (timing-attack safe, also checks length first).
+5. If mismatch → Fail("Invalid API key.").
+6. If OK → ClaimsPrincipal with static-client / client_id: static-client + AuthenticationTicket.
 
 ### 4.3 Configuration
 
