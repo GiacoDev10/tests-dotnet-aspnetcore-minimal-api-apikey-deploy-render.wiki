@@ -33,20 +33,20 @@ RestFullMinimalApi-ApiKey/
 │   ├── Options/
 │   │   └── ApiKeyAuthenticationOptions.cs   # Scheme="ApiKey", Header="X-API-KEY", SecretKey
 │   ├── Security/
-│   │   ├── ApiKeyAuthenticationHandler.cs   # Valida header vs Options.SecretKey (FixedTimeEquals)
+│   │   ├── ApiKeyAuthenticationHandler.cs   # Validate header vs Options.SecretKey (FixedTimeEquals)
 │   │   └── ApiKeyAuthenticationExtensions.cs# AddApiKeySecurity(IConfiguration) + ValidateOnStart
 │   ├── Properties/
-│   │   └── launchSettings.json              # Perfiles http/https/Docker (5023, 7000, 8080/8081)
+│   │   └── launchSettings.json              # Profiles http/https/Docker (5023, 7000, 8080/8081)
 │   ├── appsettings.json                     # Logging + Cors:AllowedOrigins [giaco.dev]
 │   ├── appsettings.Development.json         # Cors dev [localhost:5023,7000,4200]
 │   ├── RestFullApiKey.csproj                # Sdk.Web + OpenApi 10.0.12 + Scalar 2.17.6
-│   ├── RestFullApiKey.http                  # Prueba manual GET /
+│   ├── RestFullApiKey.http                  # Manual tests GET /
 │   ├── Dockerfile + .dockerignore           # Multi-stage aspnet:10.0 / sdk:10.0, EXPOSE 8080/8081
 │   └── bin/ obj/ TestResults/ .vs/
 │
 ├── RestFullApiKeyTests/                     # Tests xUnit.v3 + Moq + TestSdk
 │   ├── Security/
-│   │   ├── ApiKeyAuthenticationHandlerTests.cs # 4 casos: sin-secret, sin-header, inválida, válida
+│   │   ├── ApiKeyAuthenticationHandlerTests.cs # 4 cases: without-secret, without-header, invalid, valid
 │   │   └── CorsConfigurationTests.cs          # WebApplicationFactory: GET + preflight OPTIONS
 │   ├── RestFullApiKeyTests.csproj
 │   └── bin/ obj/
