@@ -24,23 +24,36 @@ Sandbox project to practice:
 
 ## 3. Repo Structure
 
+## 3. Estructura del Proyecto
+
 ```text
 RestFullMinimalApi-ApiKey/
-├── RestFullApiKey/                 # Main API
-│   ├── Program.cs                  # Bootstrap, DI, endpoints
-│   ├── Options/ApiKeyAuthenticationOptions.cs
-│   ├── Security/ApiKeyAuthenticationHandler.cs
-│   ├── appsettings.json / appsettings.Development.json
-│   ├── Properties/launchSettings.json
-│   ├── RestFullApiKey.http         # Manual tests (localhost:5023)
-│   ├── Dockerfile + .dockerignore
-│   └── RestFullApiKey.csproj
-├── RestFullApiKeyTests/            # Tests (xUnit)
-│   ├── ExampleTest.cs
-│   └── RestFullApiKeyTests.csproj
-├── RestFullApiKey.slnx
-└── Readme.md
-```
+├── RestFullApiKey/                          # API principal (.NET 10 Minimal API)
+│   ├── Program.cs                           # Bootstrap: CORS + AddApiKeySecurity(IConfiguration) + endpoints
+│   ├── Options/
+│   │   └── ApiKeyAuthenticationOptions.cs   # Scheme="ApiKey", Header="X-API-KEY", SecretKey
+│   ├── Security/
+│   │   ├── ApiKeyAuthenticationHandler.cs   # Valida header vs Options.SecretKey (FixedTimeEquals)
+│   │   └── ApiKeyAuthenticationExtensions.cs# AddApiKeySecurity(IConfiguration) + ValidateOnStart
+│   ├── Properties/
+│   │   └── launchSettings.json              # Perfiles http/https/Docker (5023, 7000, 8080/8081)
+│   ├── appsettings.json                     # Logging + Cors:AllowedOrigins [giaco.dev]
+│   ├── appsettings.Development.json         # Cors dev [localhost:5023,7000,4200]
+│   ├── RestFullApiKey.csproj                # Sdk.Web + OpenApi 10.0.12 + Scalar 2.17.6
+│   ├── RestFullApiKey.http                  # Prueba manual GET /
+│   ├── Dockerfile + .dockerignore           # Multi-stage aspnet:10.0 / sdk:10.0, EXPOSE 8080/8081
+│   └── bin/ obj/ TestResults/ .vs/
+│
+├── RestFullApiKeyTests/                     # Tests xUnit.v3 + Moq + TestSdk
+│   ├── Security/
+│   │   ├── ApiKeyAuthenticationHandlerTests.cs # 4 casos: sin-secret, sin-header, inválida, válida
+│   │   └── CorsConfigurationTests.cs          # WebApplicationFactory: GET + preflight OPTIONS
+│   ├── RestFullApiKeyTests.csproj
+│   └── bin/ obj/
+│
+├── RestFullApiKey.slnx                      # Solution (API + Tests)
+├── Readme.md
+└── .gitignore / .gitattributes
 
 ## 4. Architecture / How It Works
 
