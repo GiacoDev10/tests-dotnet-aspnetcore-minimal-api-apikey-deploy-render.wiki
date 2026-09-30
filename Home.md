@@ -54,6 +54,7 @@ RestFullMinimalApi-ApiKey/
 ├── RestFullApiKey.slnx                      # Solution (API + Tests)
 ├── Readme.md
 └── .gitignore / .gitattributes
+```
 
 ## 4. Architecture / How It Works
 
