@@ -22,7 +22,7 @@ Scalar .NET setup:
 - https://scalar.com/products/api-references/integrations/aspnetcore/integration#basic-setup
 
 ## Api Key
-***
+
 Generate test secret key (256 bits):
 ```
 openssl rand -base64 32
