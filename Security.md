@@ -34,3 +34,12 @@ Secret key will looks like "sk_test_1df7Y8Mpz8EkBGRzel4ss+m/qexIg6hrCS6pVr9ZvLk=
 ```http
 GET http://localhost:5023/secure
 X-API-KEY: your-secret-key
+```
+
+### Tests
+* RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs: empty/null secret → Fail, no header → None, wrong key → Fail, correct key → Success + Name=static-client.
+* RestFullApiKeyTests/Endpoints/DataEndpointsTests.cs:16-36: injects SecretKey=test-secret-key via AddInMemoryCollection + Configure<ApiKeyAuthenticationOptions>, 200 with key, 400 on {message:null}/{}/{message:""}.
+
+### Limitations (ApiKey only)
+* GET /secure echoes SecretKey (Program.cs:54) — training only.
+* Single static key, single static-client identity — no rotation, no scopes, no per-client keys.
