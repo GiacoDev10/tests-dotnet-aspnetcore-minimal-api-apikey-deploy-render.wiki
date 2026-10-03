@@ -1,4 +1,3 @@
-## 5. Endpoints
 | Method | Route | Auth | RateLimit | Description |
 |--------|------|------|-----------|-------------|
 | GET | `/` | No | No | Health / hello world → `Hello world!` |
