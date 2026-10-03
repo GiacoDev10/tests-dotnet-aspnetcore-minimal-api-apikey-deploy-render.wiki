@@ -35,14 +35,9 @@ Secret key will looks like "sk_test_1df7Y8Mpz8EkBGRzel4ss+m/qexIg6hrCS6pVr9ZvLk=
 GET http://localhost:5023/secure
 X-API-KEY: your-secret-key
 ```
-```html
-<details>
- <summary>Tests</summary>
-* RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs: empty/null secret → Fail, no header → None, wrong key → Fail, correct key → Success + Name=static-client.
-</details>
-```
 
 ### Tests
+* RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs: empty/null secret → Fail, no header → None, wrong key → Fail, correct key → Success + Name=static-client.
 * RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs: empty/null secret → Fail, no header → None, wrong key → Fail, correct key → Success + Name=static-client.
 * RestFullApiKeyTests/Endpoints/DataEndpointsTests.cs:16-36: injects SecretKey=test-secret-key via AddInMemoryCollection + Configure<ApiKeyAuthenticationOptions>, 200 with key, 400 on {message:null}/{}/{message:""}.
 
@@ -52,3 +47,41 @@ X-API-KEY: your-secret-key
 
 ***
 ## CORS
+
+### Files
+- `Program.cs:9-23` — origins from config + `_myAllowSpecificOrigins` policy:
+```csharp
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+options.AddPolicy("_myAllowSpecificOrigins", policy => policy
+  .WithOrigins(allowedOrigins)
+  .WithMethods("GET", "POST")
+  .AllowAnyHeader()
+  .WithExposedHeaders("Retry-After"));
+```
+- `Program.cs:47` — `app.UseCors("_myAllowSpecificOrigins")` (after `UseHttpsRedirection`, before `UseRateLimiter`).
+- `appsettings.json:9-11` — Prod: `["https://example.com"]`.
+- `appsettings.Development.json:8-10` — Dev: `["http://localhost:5023","http://localhost:7000","http://localhost:4200","https://localhost:4200"]`.
+- `RestFullApiKeyTests/Security/CorsConfigurationTests.cs:16-26` — note: the test **overrides** the policy via `ConfigureTestServices` with `WithOrigins(localhost:4200, example.com).WithMethods(GET).AllowAnyHeader()` (no `POST`, no `Retry-After`). It verifies the mechanism, not the exact `Program.cs` policy.
+
+### Behavior
+| Case | Result |
+|------|--------|
+| `Origin: https://example.com` (prod) / `localhost:*` (dev) + `GET` or `POST` | `200` + `Access-Control-Allow-Origin: <origin>` |
+| `Origin: http://evil.com` | `200` without `Access-Control-Allow-Origin` (blocked by browser) |
+| Preflight `OPTIONS` + `Access-Control-Request-Method: GET/POST` from allowed origin | `Access-Control-Allow-Origin` + `Access-Control-Allow-Methods` with the method |
+| Preflight from denied origin | No `Access-Control-Allow-Origin` |
+
+`Retry-After` is intentionally exposed (`WithExposedHeaders`) so browser clients can read the `POST /data` 429 backoff.
+
+### Tests
+- `CorsConfigurationTests.cs:29-42` — `GET` with allowed origin returns the header.
+- `:45-55` — `GET` with `evil.com` returns no header.
+- `:57-71` — allowed preflight returns `Allow-Origin` + `Allow-Methods`.
+- `:73-84` — denied preflight returns no header.
+
+### Limitations (CORS only)
+- Fixed allowlist in `appsettings.*` — no regex or dynamic subdomains.
+- Only `GET,POST` — adding `PUT/DELETE/PATCH` requires extending `WithMethods`.
+- `AllowAnyHeader()` is permissive — in prod consider restricting to `X-API-KEY, Content-Type`.
+- No `AllowCredentials()` — not needed (ApiKey goes in header, not cookies).
+```
