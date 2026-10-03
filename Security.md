@@ -22,6 +22,13 @@ Scheme: `ApiKey` (`Options/ApiKeyAuthenticationOptions.cs:7`).
 - Local: User Secrets (`RestFullApiKey.csproj:7` `UserSecretsId`)
 - Docker / Render.com: env var `SecretKey`
 
+Generate test secret key (256 bits):
+```
+openssl rand -base64 32
+```
+Add prefix to your secret like: ``sk_live_, sk_test_, pk_live_`` identifies the key type at a glance. sk_ for secret keys, pk_ for publishable keys, _live for production, _test for sandbox. 
+
+Secret key will looks like "sk_test_1df7Y8Mpz8EkBGRzel4ss+m/qexIg6hrCS6pVr9ZvLk="
 
 ### Usage
 ```http
