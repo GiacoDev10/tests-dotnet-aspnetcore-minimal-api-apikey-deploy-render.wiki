@@ -24,36 +24,42 @@ Sandbox project to practice:
 
 ## 3. Repo Structure
 
-## 3. Estructura del Proyecto
-
 ```text
 RestFullMinimalApi-ApiKey/
-├── RestFullApiKey/                          # API principal (.NET 10 Minimal API)
-│   ├── Program.cs                           # Bootstrap: CORS + AddApiKeySecurity(IConfiguration) + endpoints
-│   ├── Options/
-│   │   └── ApiKeyAuthenticationOptions.cs   # Scheme="ApiKey", Header="X-API-KEY", SecretKey
-│   ├── Security/
-│   │   ├── ApiKeyAuthenticationHandler.cs   # Validate header vs Options.SecretKey (FixedTimeEquals)
-│   │   └── ApiKeyAuthenticationExtensions.cs# AddApiKeySecurity(IConfiguration) + ValidateOnStart
-│   ├── Properties/
-│   │   └── launchSettings.json              # Profiles http/https/Docker (5023, 7000, 8080/8081)
-│   ├── appsettings.json                     # Logging + Cors:AllowedOrigins [giaco.dev]
-│   ├── appsettings.Development.json         # Cors dev [localhost:5023,7000,4200]
-│   ├── RestFullApiKey.csproj                # Sdk.Web + OpenApi 10.0.12 + Scalar 2.17.6
-│   ├── RestFullApiKey.http                  # Manual tests GET /
-│   ├── Dockerfile + .dockerignore           # Multi-stage aspnet:10.0 / sdk:10.0, EXPOSE 8080/8081
-│   └── bin/ obj/ TestResults/ .vs/
-│
-├── RestFullApiKeyTests/                     # Tests xUnit.v3 + Moq + TestSdk
-│   ├── Security/
-│   │   ├── ApiKeyAuthenticationHandlerTests.cs # 4 cases: without-secret, without-header, invalid, valid
-│   │   └── CorsConfigurationTests.cs          # WebApplicationFactory: GET + preflight OPTIONS
-│   ├── RestFullApiKeyTests.csproj
-│   └── bin/ obj/
-│
-├── RestFullApiKey.slnx                      # Solution (API + Tests)
-├── Readme.md
-└── .gitignore / .gitattributes
+├── 📂 RestFullApiKey/                  # Main Project (Minimal API, net10.0)
+│   ├── 📂 Data/
+│   │   └── DataDto.cs                  # Record + [Required] Message
+│   ├── 📂 Endpoints/
+│   │   └── DataEndpoints.cs            # MapDataEndpoints() -> POST /data
+│   ├── 📂 Options/
+│   │   ├── ApiKeyAuthenticationOptions.cs # DefaultScheme, X-API-KEY, SecretKey
+│   │   └── RateLimitingOptions.cs         # Section RateLimiting: PermitLimit, WindowSeconds, QueueLimit
+│   ├── 📂 Security/
+│   │   ├── ApiKeyAuthenticationHandler.cs      # FixedTimeEquals, Claims static-client
+│   │   ├── ApiKeyAuthenticationExtensions.cs   # AddApiKeySecurity(IConfiguration)
+│   │   └── RateLimitingExtensions.cs           # AddPostRateLimiting + AddRenderForwardedHeaders
+│   ├── 📂 Properties/
+│   │   └── launchSettings.json         # http/https/Docker profiles
+│   ├── Program.cs                      # Builder: CORS, Validation, OpenApi+Scalar, Auth, RateLimiter, Endpoints /, /secure, /data
+│   ├── appsettings.json                # Cors:AllowedOrigins, RateLimiting
+│   ├── appsettings.Development.json    # Cors localhost + RateLimiting
+│   ├── Dockerfile                      # build/publish/final dotnet 10.0
+│   ├── .dockerignore
+│   ├── RestFullApiKey.csproj           # Microsoft.AspNetCore.OpenApi, Scalar.AspNetCore
+│   ├── RestFullApiKey.csproj.user
+│   └── RestFullApiKey.http             # Test GET /
+├── 📂 RestFullApiKeyTests/             # xunit.v3 + Moq + Mvc.Testing
+│   ├── 📂 Data/
+│   │   └── DataDtoValidationTests.cs
+│   ├── 📂 Endpoints/
+│   │   └── DataEndpointsTests.cs       # POST /data 200 / 400
+│   ├── 📂 Security/
+│   │   ├── ApiKeyAuthenticationHandlerTests.cs
+│   │   └── CorsConfigurationTests.cs
+│   └── RestFullApiKeyTests.csproj
+├── RestFullApiKey.slnx                 # Solution (2 projects)
+├── .gitignore / .gitattributes
+└── Readme.md
 ```
 
 ## 4. Architecture / How It Works
