@@ -64,64 +64,25 @@ RestFullMinimalApi-ApiKey/
 
 ## 4. Architecture / How It Works
 
-### 4.1 `Program.cs:5-31`
+`Program.cs:5-31`
 
-1. Reads `SecretKey` once from `builder.Configuration["SecretKey"]` (User Secrets locally, Env Var on Docker/Render).
-2. Registers docs with `AddOpenApi()`.
-3. Registers all auth in one line via extension: `AddApiKeySecurity(secretKey)`.
-4. Only in `Development`: `MapOpenApi()` + `MapScalarApiReference()`.
-5. `UseHttpsRedirection()`.
-6. Endpoints:
-   - `GET /` → public, returns `Hello world!`
-   - `GET /secure` → `RequireAuthorization()`, returns `Hello secure world! {secretKey}`
+1. Reads `SecretKey` from `builder.Configuration["SecretKey"]` (User Secrets locally, Env Var on Docker/Render) — `Program.cs:8`.
+2. Reads `Cors:AllowedOrigins` array — `Program.cs:9`.
+3. Registers CORS policy `_myAllowSpecificOrigins`: `WithOrigins(allowedOrigins)`, `WithMethods(GET,POST)`, `AllowAnyHeader()`, `WithExposedHeaders(Retry-After)`.
+4. Registers `AddValidation()`, `AddOpenApi()`.
+5. Registers auth via extension: `AddApiKeySecurity(builder.Configuration)` — `Program.cs:27`.
+6. Registers `AddRenderForwardedHeaders()` + `AddPostRateLimiting(builder.Configuration)` — `Program.cs:28-29`.
+7. Only in `Development`: `MapOpenApi()` + `MapScalarApiReference()`.
+8. Only in `Production`: `UseHsts()`.
+9. Pipeline order: `UseForwardedHeaders()` (first) → `UseHttpsRedirection()` → `UseCors()` → `UseRateLimiter()` → `UseAuthentication()` → `UseAuthorization()`.
+10. Endpoints:
+   - `GET /` → public, `Hello world!`
+   - `GET /secure` → `RequireAuthorization()`, `Hello secure world! {secretKey}`
+   - `POST /data` → via `MapDataEndpoints()`, `RequireAuthorization()` + `RequireRateLimiting(post-limit)`
 
-No `AddAuthentication` / `AddScheme` / `AddAuthorization` inline anymore — all delegated to the extension.
+No `AddAuthentication` / `AddScheme` inline — delegated to `Security/ApiKeyAuthenticationExtensions.cs:7-23`.
 
-### 4.2 API Key Auth
-
-**`Options/ApiKeyAuthenticationOptions.cs`:**
-
-```csharp
-DefaultScheme = "ApiKey";
-ApiKeyHeaderName = "X-API-KEY";
-string? SecretKey { get; set; }
-```
-
-Security/ApiKeyAuthenticationHandler.cs:17-50:
-
-1. Reads Options.SecretKey (injected via the extension, no IConfiguration in the handler).
-2. If null/empty → Fail("API key is not configured...").
-3. If X-API-KEY header missing → NoResult() (results in 401 via Authorize).
-4. Compares with CryptographicOperations.FixedTimeEquals (timing-attack safe, also checks length first).
-5. If mismatch → Fail("Invalid API key.").
-6. If OK → ClaimsPrincipal with static-client / client_id: static-client + AuthenticationTicket.
-
-### 4.3 Configuration
-
-`SecretKey` is **not** in `appsettings.json`. It is injected via:
-
-- User Secrets locally
-- `SecretKey` environment variable in Docker / Render.com
-
-> Intentional pattern: do not hardcode secrets or expose them in the image.
-
-## 5. Endpoints
-
-| Method | Route | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/` | No | Health / hello world |
-| GET | `/secure` | Yes (`X-API-KEY`) | Auth test, echoes `SecretKey` |
-| GET | `/openapi/v1.json` | No (Dev only) | OpenAPI spec |
-| GET | `/scalar/v1` | No (Dev only) | Scalar UI |
-
-Example:
-
-```http
-GET http://localhost:5023/secure
-X-API-KEY: your-secret-key
-```
-
-## 6. Run Locally
+## 5. Run Locally
 
 ```bash
 # API
@@ -137,7 +98,7 @@ docker run -p 8080:8080 -e SecretKey="***" restfullapikey
 
 Docker ports: `8080, 8081`. Manual testing with `RestFullApiKey.http` or Scalar at `https://localhost:xxxx/scalar/v1`.
 
-## 9. Security and Current Limitations
+## 6. Security and Current Limitations
 
 - ✅ No secrets in code, constant-time comparison, native Auth scheme.
 - ⚠️ `/secure` returns the `SecretKey` in the response (only acceptable for training).
