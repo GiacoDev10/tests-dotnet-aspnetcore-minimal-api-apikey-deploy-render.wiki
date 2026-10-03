@@ -45,7 +45,6 @@ X-API-KEY: your-secret-key
 * GET /secure echoes SecretKey (Program.cs:54) — training only.
 * Single static key, single static-client identity — no rotation, no scopes, no per-client keys.
 
-***
 ## CORS
 
 ### Files
@@ -84,4 +83,55 @@ options.AddPolicy("_myAllowSpecificOrigins", policy => policy
 - Only `GET,POST` — adding `PUT/DELETE/PATCH` requires extending `WithMethods`.
 - `AllowAnyHeader()` is permissive — in prod consider restricting to `X-API-KEY, Content-Type`.
 - No `AllowCredentials()` — not needed (ApiKey goes in header, not cookies).
+
+## Rate Limits (POST)
+
+### Files
+- `Options/RateLimitingOptions.cs:3-9` — `SectionName = "RateLimiting"`, defaults `PermitLimit = 10`, `WindowSeconds = 60`, `QueueLimit = 0`.
+- `Security/RateLimitingExtensions.cs:16-76` — `AddPostRateLimiting(IConfiguration)`:
+
+```csharp
+services.AddOptions<RateLimitingOptions>()
+  .Bind(configuration.GetSection(RateLimitingOptions.SectionName))
+  .Validate(o => o.PermitLimit > 0, "PermitLimit must be greater than 0.")
+  .Validate(o => o.WindowSeconds > 0, "WindowSeconds must be greater than 0.")
+  .Validate(o => o.QueueLimit >= 0, "QueueLimit must be a non-negative integer.")
+  .ValidateOnStart();
 ```
+
+- `Security/RateLimitingExtensions.cs:14` — `PostPolicyName = "post-limit"`, applied via `.RequireRateLimiting(PostPolicyName)`.
+- `Endpoints/DataEndpoints.cs:11-13` — only `POST /data` is limited:
+```csharp
+app.MapPost("/data", HandlerData)
+  .RequireRateLimiting(RateLimitingExtensions.PostPolicyName)
+  .RequireAuthorization();
+```
+
+- Wiring `Program.cs:29,48` — `AddPostRateLimiting(builder.Configuration)`, `app.UseRateLimiter()` (after `UseCors`, before `UseAuthentication`).
+- Config `appsettings.json:12-16` and `appsettings.Development.json:11-15` — `{ "PermitLimit": 10, "WindowSeconds": 60, "QueueLimit": 0 }`.
+
+### Behavior
+- `FixedWindowRateLimiter` partitioned per client IP: `RateLimitPartition.GetFixedWindowLimiter($"ip-{clientIp}")` (`Security/RateLimitingExtensions.cs:38-47`).
+- Client IP comes from `HttpContext.Connection.RemoteIpAddress`, which is correct behind Render only because `UseForwardedHeaders()` runs first (`Program.cs:45` + `AddRenderForwardedHeaders()`).
+- `RejectionStatusCode = 429` with custom `OnRejected` (`Security/RateLimitingExtensions.cs:50-72`):
+  - Status `429`, content type `application/problem+json`.
+  - `Retry-After` header in seconds (from `MetadataName.RetryAfter`, fallback to `WindowSeconds`).
+  - Body: `ProblemDetails { Status=429, Title="Too Many Requests", Detail="<PermitLimit> requests per <WindowSeconds>s.", Type="https://developer.mozilla.org/.../429", Instance=<request path> }`.
+- `Retry-After` is readable from browsers because CORS exposes it (`Program.cs:21` `WithExposedHeaders("Retry-After")`).
+
+| Case | Result |
+|------|--------|
+| `POST /data` within `10 req / 60s` per IP, valid `X-API-KEY` + valid JSON | `200` echoes `DataDto` |
+| `POST /data` over limit | `429` + `Retry-After` + `application/problem+json` |
+| `GET /`, `GET /secure` | No limit (unlimited) |
+
+### Tests
+- `RestFullApiKeyTests/Endpoints/DataEndpointsTests.cs:39-46` — success `200` path.
+- No dedicated 429 test in the repo (gap: add an integration test with `PermitLimit=2` via `AddInMemoryCollection` + looped `PostAsJsonAsync` asserting the N+1th returns `429` with `Retry-After`).
+
+### Limitations (RateLimit only)
+- Only `POST /data` is covered; `GET /` and `GET /secure` are unlimited.
+- Partition key is IP, not API key — one shared key behind one NAT/CGNAT counts as one bucket.
+- `QueueLimit = 0` — no burst queue; excess is rejected immediately.
+- Fixed window (not sliding/token bucket) — allows `2x` burst at window edges.
+- `ForwardLimit = 1` dependency — spoofed `X-Forwarded-For` from direct (non-Render) access would poison IP detection if the proxy is bypassed.
