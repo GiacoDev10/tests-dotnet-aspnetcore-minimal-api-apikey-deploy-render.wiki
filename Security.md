@@ -22,6 +22,7 @@ Scheme: `ApiKey` (`Options/ApiKeyAuthenticationOptions.cs:7`).
 - Local: User Secrets (`RestFullApiKey.csproj:7` `UserSecretsId`)
 - Docker / Render.com: env var `SecretKey`
 
+
 ### Usage
 ```http
 GET http://localhost:5023/secure
