@@ -35,6 +35,12 @@ Secret key will looks like "sk_test_1df7Y8Mpz8EkBGRzel4ss+m/qexIg6hrCS6pVr9ZvLk=
 GET http://localhost:5023/secure
 X-API-KEY: your-secret-key
 ```
+```html
+<details>
+ <summary>Tests</summary>
+* RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs: empty/null secret → Fail, no header → None, wrong key → Fail, correct key → Success + Name=static-client.
+</details>
+```
 
 ### Tests
 * RestFullApiKeyTests/Security/ApiKeyAuthenticationHandlerTests.cs: empty/null secret → Fail, no header → None, wrong key → Fail, correct key → Success + Name=static-client.
@@ -43,3 +49,6 @@ X-API-KEY: your-secret-key
 ### Limitations (ApiKey only)
 * GET /secure echoes SecretKey (Program.cs:54) — training only.
 * Single static key, single static-client identity — no rotation, no scopes, no per-client keys.
+
+***
+## CORS
