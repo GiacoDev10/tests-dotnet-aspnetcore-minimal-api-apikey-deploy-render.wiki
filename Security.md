@@ -127,7 +127,7 @@ app.MapPost("/data", HandlerData)
 
 ### Tests
 - `RestFullApiKeyTests/Endpoints/DataEndpointsTests.cs:39-46` — success `200` path.
-- No dedicated 429 test in the repo (gap: add an integration test with `PermitLimit=2` via `AddInMemoryCollection` + looped `PostAsJsonAsync` asserting the N+1th returns `429` with `Retry-After`).
+- `RestFullApiKeyTests/Security/PostRateLimitTests.cs:51-79` — too many requests `429` path.
 
 ### Limitations (RateLimit only)
 - Only `POST /data` is covered; `GET /` and `GET /secure` are unlimited.
