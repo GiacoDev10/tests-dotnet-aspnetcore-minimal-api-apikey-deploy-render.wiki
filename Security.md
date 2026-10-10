@@ -135,3 +135,30 @@ app.MapPost("/data", HandlerData)
 - `QueueLimit = 0` — no burst queue; excess is rejected immediately.
 - Fixed window (not sliding/token bucket) — allows `2x` burst at window edges.
 - `ForwardLimit = 1` dependency — spoofed `X-Forwarded-For` from direct (non-Render) access would poison IP detection if the proxy is bypassed.
+
+## Cloudflare Turnstile
+
+Flow:
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Usuario
+    participant Angular as App Angular (Frontend)
+    participant Cloudflare as Cloudflare Turnstile
+    participant API as Tu API (Backend)
+
+    User->>Angular: Carga la página o interactúa con el formulario
+    Angular->>Cloudflare: Renderiza el widget y ejecuta pruebas invisibles
+    Cloudflare-->>Angular: Devuelve el token de validación
+    Angular->>API: Envía datos del formulario + token de Turnstile
+    Note over API,Cloudflare: Verificación del lado del servidor
+    API->>Cloudflare: POST /v0/siteverify (secret key + token)
+    Cloudflare-->>API: Respuesta JSON (success: true / false)
+    alt Success = true
+        API->>Angular: Procesa y acepta la petición / formulario
+        Angular->>User: Muestra mensaje de éxito
+    else Success = false
+        API->>Angular: Rechaza la petición (Error de validación)
+        Angular->>User: Muestra mensaje de error
+    end
+```
