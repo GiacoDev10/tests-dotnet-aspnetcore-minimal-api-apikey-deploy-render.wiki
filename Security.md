@@ -142,23 +142,23 @@ Flow:
 ```mermaid
 sequenceDiagram
     autonumber
-    actor User as Usuario
-    participant Angular as App Angular (Frontend)
+    actor User as User
+    participant Angular as Angular App (Frontend)
     participant Cloudflare as Cloudflare Turnstile
-    participant API as Tu API (Backend)
+    participant API as Your API (Backend)
 
-    User->>Angular: Carga la página o interactúa con el formulario
-    Angular->>Cloudflare: Renderiza el widget y ejecuta pruebas invisibles
-    Cloudflare-->>Angular: Devuelve el token de validación
-    Angular->>API: Envía datos del formulario + token de Turnstile
-    Note over API,Cloudflare: Verificación del lado del servidor
+    User->>Angular: Loads the page or interacts with the form
+    Angular->>Cloudflare: Renders the widget and runs invisible checks
+    Cloudflare-->>Angular: Returns validation token
+    Angular->>API: Sends form data + Turnstile token
+    Note over API,Cloudflare: Server-side verification
     API->>Cloudflare: POST /v0/siteverify (secret key + token)
-    Cloudflare-->>API: Respuesta JSON (success: true / false)
+    Cloudflare-->>API: JSON response (success: true / false)
     alt Success = true
-        API->>Angular: Procesa y acepta la petición / formulario
-        Angular->>User: Muestra mensaje de éxito
+        API->>Angular: Processes and accepts request / form
+        Angular->>User: Shows success message
     else Success = false
-        API->>Angular: Rechaza la petición (Error de validación)
-        Angular->>User: Muestra mensaje de error
+        API->>Angular: Rejects request (Validation error)
+        Angular->>User: Shows error message
     end
 ```
