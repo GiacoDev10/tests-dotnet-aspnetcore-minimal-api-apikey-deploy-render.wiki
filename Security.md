@@ -148,7 +148,7 @@ sequenceDiagram
     participant API as Your API (Backend)
 
     User->>Frontend: Loads the page or interacts with the form
-    Angular->>Cloudflare: Renders the widget and runs invisible checks
+    Frontend->>Cloudflare: Renders the widget and runs invisible checks
     Cloudflare-->>Frontend: Returns validation token
     Frontend->>API: Sends form data + Turnstile token
     Note over API,Cloudflare: Server-side verification
