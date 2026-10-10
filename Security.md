@@ -143,22 +143,22 @@ Flow:
 sequenceDiagram
     autonumber
     actor User as User
-    participant Angular as Angular App (Frontend)
+    participant Frontend as App (Frontend)
     participant Cloudflare as Cloudflare Turnstile
     participant API as Your API (Backend)
 
-    User->>Angular: Loads the page or interacts with the form
+    User->>Frontend: Loads the page or interacts with the form
     Angular->>Cloudflare: Renders the widget and runs invisible checks
-    Cloudflare-->>Angular: Returns validation token
-    Angular->>API: Sends form data + Turnstile token
+    Cloudflare-->>Frontend: Returns validation token
+    Frontend->>API: Sends form data + Turnstile token
     Note over API,Cloudflare: Server-side verification
     API->>Cloudflare: POST /v0/siteverify (secret key + token)
     Cloudflare-->>API: JSON response (success: true / false)
     alt Success = true
-        API->>Angular: Processes and accepts request / form
-        Angular->>User: Shows success message
+        API->>Frontend: Processes and accepts request / form
+        Frontend->>User: Shows success message
     else Success = false
-        API->>Angular: Rejects request (Validation error)
-        Angular->>User: Shows error message
+        API->>Frontend: Rejects request (Validation error)
+        Frontend->>User: Shows error message
     end
 ```
