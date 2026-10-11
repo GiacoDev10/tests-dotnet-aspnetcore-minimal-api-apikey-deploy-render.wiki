@@ -163,9 +163,9 @@ sequenceDiagram
     end
 ```
 
-## Configuration
+### Configuration
 
-### Development
+#### Development
 To avoid exposing sensitive keys in version control, the Turnstile secret key must be configured using **User Secrets** during development.
 
 Run the following command in the terminal from the project root:
@@ -181,7 +181,7 @@ For deployment on Render, the value must be configured as an environment variabl
 
 `Turnstile__SecretKey` = `YOUR_PROD_SECRET_KEY`
 
-## Installation and Registration
+### Installation and Registration
 
 The system uses an extension method to simplify security registration and ensure the secret key is present upon application startup.
 
@@ -192,7 +192,7 @@ builder.Services.AddTurnstileSecurity(builder.Configuration);
 builder.Services.AddHttpClient<TurnstileService>();
 ```
 
-## Server-Side Usage
+### Server-Side Usage
 
 The current implementation relies on the injection of `TurnstileService` via the Dependency Injection (DI) pattern.
 
@@ -200,9 +200,9 @@ The service exposes the `ValidateTokenAsync` method, which receives the **token*
 
 The response is deserialized from Cloudflare's JSON into a `TurnstileResponse` object, allowing the application flow to check the `Success` property to determine if the request is legitimate or contains specific `ErrorCodes`.
 
-## Technical Reference
+### Technical Reference
 
-### Main Components
+#### Main Components
 
 | Class | Description |
 | :--- | :--- |
