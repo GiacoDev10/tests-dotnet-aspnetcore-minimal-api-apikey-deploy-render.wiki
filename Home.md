@@ -28,24 +28,28 @@ Sandbox project to practice:
 RestFullMinimalApi-ApiKey/
 ├── 📂 RestFullApiKey/                  # Main Project (Minimal API, net10.0)
 │   ├── 📂 Data/
-│   │   └── DataDto.cs                  # Record + [Required] Message
+│   │   └── DataDto.cs                  # Record + [Required] Message, TurnstileToken
 │   ├── 📂 Endpoints/
-│   │   └── DataEndpoints.cs            # MapDataEndpoints() -> POST /data
+│   │   └── DataEndpoints.cs            # MapDataEndpoints() -> POST /data (Auth + RateLimit + Turnstile)
 │   ├── 📂 Options/
 │   │   ├── ApiKeyAuthenticationOptions.cs # DefaultScheme, X-API-KEY, SecretKey
-│   │   └── RateLimitingOptions.cs         # Section RateLimiting: PermitLimit, WindowSeconds, QueueLimit
+│   │   ├── RateLimitingOptions.cs         # Section RateLimiting: PermitLimit, WindowSeconds, QueueLimit
+│   │   └── TurnstileOptions.cs            # Section Turnstile: SecretKey
 │   ├── 📂 Security/
 │   │   ├── ApiKeyAuthenticationHandler.cs      # FixedTimeEquals, Claims static-client
 │   │   ├── ApiKeyAuthenticationExtensions.cs   # AddApiKeySecurity(IConfiguration)
-│   │   └── RateLimitingExtensions.cs           # AddPostRateLimiting + AddRenderForwardedHeaders
+│   │   ├── RateLimitingExtensions.cs           # AddPostRateLimiting + AddRenderForwardedHeaders
+│   │   ├── TurnstileExtensions.cs              # AddTurnstileSecurity(IConfiguration) + ValidateOnStart
+│   │   ├── TurnstileService.cs                 # HttpClient -> siteverify, ValidateTokenAsync(token, remoteip)
+│   │   └── TurnstileResponse.cs                # success, challenge_ts, hostname, error-codes, action, cdata
 │   ├── 📂 Properties/
 │   │   └── launchSettings.json         # http/https/Docker profiles
-│   ├── Program.cs                      # Builder: CORS, Validation, OpenApi+Scalar, Auth, RateLimiter, Endpoints /, /secure, /data
-│   ├── appsettings.json                # Cors:AllowedOrigins, RateLimiting
-│   ├── appsettings.Development.json    # Cors localhost + RateLimiting
+│   ├── Program.cs                      # Builder: CORS GET+POST, Validation, OpenApi+Scalar, Auth, RateLimiter, Turnstile + HttpClient(10s), Endpoints /, /secure, /data
+│   ├── appsettings.json                # Cors:AllowedOrigins, RateLimiting, Turnstile
+│   ├── appsettings.Development.json    # Cors localhost + RateLimiting + Turnstile
 │   ├── Dockerfile                      # build/publish/final dotnet 10.0
 │   ├── .dockerignore
-│   ├── RestFullApiKey.csproj           # Microsoft.AspNetCore.OpenApi, Scalar.AspNetCore
+│   ├── RestFullApiKey.csproj           # Microsoft.AspNetCore.OpenApi, Scalar.AspNetCore 2.17.11
 │   ├── RestFullApiKey.csproj.user
 │   └── RestFullApiKey.http             # Test GET /
 ├── 📂 RestFullApiKeyTests/             # xunit.v3 + Moq + Mvc.Testing
@@ -55,7 +59,9 @@ RestFullMinimalApi-ApiKey/
 │   │   └── DataEndpointsTests.cs       # POST /data 200 / 400
 │   ├── 📂 Security/
 │   │   ├── ApiKeyAuthenticationHandlerTests.cs
-│   │   └── CorsConfigurationTests.cs
+│   │   ├── CorsConfigurationTests.cs
+│   │   ├── PostRateLimitTests.cs       # POST /data 2x200 + 3rd 429 + Retry-After (NEW)
+│   │   └── TurnstileServiceTests.cs    # Mock HttpMessageHandler: success/fail/invalid-json/throw + remoteip
 │   └── RestFullApiKeyTests.csproj
 ├── RestFullApiKey.slnx                 # Solution (2 projects)
 ├── .gitignore / .gitattributes
