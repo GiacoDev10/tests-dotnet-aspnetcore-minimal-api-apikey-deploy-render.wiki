@@ -70,7 +70,7 @@ RestFullMinimalApi-ApiKey/
 
 ## 4. Architecture / How It Works
 
-`Program.cs:5-31`
+`Program.cs:1-62`
 
 1. Reads `SecretKey` from `builder.Configuration["SecretKey"]` (User Secrets locally, Env Var on Docker/Render) — `Program.cs:8`.
 2. Reads `Cors:AllowedOrigins` array — `Program.cs:9`.
@@ -78,13 +78,17 @@ RestFullMinimalApi-ApiKey/
 4. Registers `AddValidation()`, `AddOpenApi()`.
 5. Registers auth via extension: `AddApiKeySecurity(builder.Configuration)` — `Program.cs:27`.
 6. Registers `AddRenderForwardedHeaders()` + `AddPostRateLimiting(builder.Configuration)` — `Program.cs:28-29`.
-7. Only in `Development`: `MapOpenApi()` + `MapScalarApiReference()`.
-8. Only in `Production`: `UseHsts()`.
-9. Pipeline order: `UseForwardedHeaders()` (first) → `UseHttpsRedirection()` → `UseCors()` → `UseRateLimiter()` → `UseAuthentication()` → `UseAuthorization()`.
-10. Endpoints:
-   - `GET /` → public, `Hello world!`
-   - `GET /secure` → `RequireAuthorization()`, `Hello secure world! {secretKey}`
-   - `POST /data` → via `MapDataEndpoints()`, `RequireAuthorization()` + `RequireRateLimiting(post-limit)`
+7. Registers `AddTurnstileSecurity(builder.Configuration)` + `AddHttpClient<TurnstileService>(Timeout 10s)` — `Program.cs:30-31`.
+8. Only in `Development`: `MapOpenApi()` + `MapScalarApiReference()`.
+9. Only in `Production`: `UseHsts()`.
+10. Pipeline order: `UseForwardedHeaders()` (first) → `UseHttpsRedirection()` → `UseCors()` → `UseRateLimiter()` → `UseAuthentication()` → `UseAuthorization()`.
+11. Endpoints:
+    - `GET /` → public, `Hello world!`
+    - `GET /secure` → `RequireAuthorization()`, `Hello secure world! {secretKey}`
+    - `POST /data` → via `MapDataEndpoints()`, `RequireAuthorization()` + `RequireRateLimiting(post-limit)` → `HandlerData(dto, TurnstileService, HttpContext)`:
+      - Resolves `remoteip`: `CF-Connecting-IP` → `X-Forwarded-For` → `RemoteIpAddress`, `500` if missing.
+      - Calls `TurnstileService.ValidateTokenAsync(dto.TurnstileToken, remoteip)` (`POST siteverify`).
+      - `400 + TurnstileResponse` if `!Success`, `200 + TurnstileResponse` if valid.
 
 No `AddAuthentication` / `AddScheme` inline — delegated to `Security/ApiKeyAuthenticationExtensions.cs:7-23`.
 
