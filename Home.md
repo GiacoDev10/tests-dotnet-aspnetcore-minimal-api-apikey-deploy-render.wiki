@@ -109,12 +109,15 @@ docker run -p 8080:8080 -e SecretKey="***" restfullapikey
 Docker ports: `8080, 8081`. Manual testing with `RestFullApiKey.http` or Scalar at `https://localhost:xxxx/scalar/v1`.
 
 ## 6. Security and Current Limitations
-- ✅ No secrets in code: `SecretKey` only via User Secrets locally / env var on Docker/Render, `ValidateOnStart()` fails fast if missing (`Security/ApiKeyAuthenticationExtensions.cs:12-15`).
-- ✅ Constant-time comparison with `CryptographicOperations.FixedTimeEquals` + length check (`Security/ApiKeyAuthenticationHandler.cs:35-36`), native `AuthenticationHandler` scheme `ApiKey`, `X-API-KEY` header (`Options/ApiKeyAuthenticationOptions.cs:7-8`).
-- ✅ Hardened pipeline: `UseForwardedHeaders()` first + `ForwardLimit=1` with cleared `KnownProxies/Networks` for Render (`Security/RateLimitingExtensions.cs:82-98`), `UseHttpsRedirection()` always, `UseHsts()` in Production (`Program.cs:39-46`), CORS allowlist + `WithMethods(GET,POST)` + exposed `Retry-After` (`Program.cs:13-23`), `AddValidation()` → 400 on bad `DataDto`.
-- ✅ Partial rate-limit: policy `post-limit` only on `POST /data` (`Endpoints/DataEndpoints.cs:12`), fixed-window per IP (default `10/60s/0`), 429 as `application/problem+json` + `Retry-After` (`Security/RateLimitingExtensions.cs:50-72`).
-- ⚠️ `/secure` returns the `SecretKey` in the response (`Program.cs:54`) — only acceptable for training, remove before production.
+- ✅ No secrets in code: `SecretKey` only via User Secrets locally / env var on Docker/Render, `ValidateOnStart()` fails fast if missing (`Security/ApiKeyAuthenticationExtensions.cs:12-15`). Same for `Turnstile:SecretKey` (`Security/TurnstileExtensions.cs:9-12`).
+- ✅ Constant-time comparison with `CryptographicOperations.FixedTimeEquals` + length check (`Security/ApiKeyAuthenticationHandler.cs:35-36`), native `AuthenticationHandler` scheme `ApiKey`, `X-API-KEY` header (`Options/ApiKeyAuthenticationOptions.cs:7-9`).
+- ✅ Hardened pipeline: `UseForwardedHeaders()` first + `ForwardLimit=1` with cleared `KnownProxies/Networks` for Render (`Security/RateLimitingExtensions.cs:90-106`), `UseHttpsRedirection()` always, `UseHsts()` in Production (`Program.cs:41-44`), CORS allowlist + `WithMethods(GET,POST)` + exposed `Retry-After` (`Program.cs:13-23`), `AddValidation()` → 400 on bad `DataDto` (`Message` + `TurnstileToken` required).
+- ✅ Partial rate-limit: policy `post-limit` only on `POST /data` (`Endpoints/DataEndpoints.cs:11-13`), fixed-window per IP, 429 as `application/problem+json` + `Retry-After` (`Security/RateLimitingExtensions.cs:51-80`).
+- ✅ Bot protection on `POST /data`: `TurnstileService.ValidateTokenAsync()` → `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` with `HttpClient Timeout 10s` (`Program.cs:31`), fail-closed (`deserialization-error` / `internal-error` → `400`), IP resolved as `CF-Connecting-IP` → `X-Forwarded-For` → `RemoteIpAddress`, `500` if missing (`Endpoints/DataEndpoints.cs:19-26`, `Security/TurnstileService.cs:13-44`).
+- ⚠️ `/secure` returns the `SecretKey` in the response (`Program.cs:56`) — only acceptable for training, remove before production.
 - ⚠️ Single static key, single `static-client` identity (`Security/ApiKeyAuthenticationHandler.cs:41-44`): no key rotation, no scopes, no per-client limits; rate-limit partitions by IP, not by key.
+- ⚠️ IP spoofing surface: `DataEndpoints` trusts `CF-Connecting-IP` / `X-Forwarded-For` raw headers before falling back to `Connection.RemoteIpAddress`; if Cloudflare is bypassed, `remoteip` sent to Turnstile can be forged. `ForwardLimit=1` mitigates proxy chain but not direct hits.
+- ⚠️ Silent failures: `TurnstileService.cs:37-44` catches generic `Exception` with no logging — `internal-error` hides network/timeout causes; no `ValidateTokenAsync` cancellation token.
 - ⚠️ Uneven coverage: `GET /` and `GET /secure` have no rate-limit; `QueueLimit=0` means no burst queue; CORS only allows `GET,POST`.
 - ⚠️ TLS terminates at Render proxy: container exposes `8080/8081` (`Dockerfile:7-8`), security relies on proxy + `XForwardedProto`; no mTLS / no secret complexity enforcement.
-- ⚠️ Docs disabled outside Dev (`Program.cs:33-37`): no `/openapi` / `/scalar` in Production for debugging.
+- ⚠️ Docs disabled outside Dev (`Program.cs:35-39`): no `/openapi` / `/scalar` in Production for debugging.
