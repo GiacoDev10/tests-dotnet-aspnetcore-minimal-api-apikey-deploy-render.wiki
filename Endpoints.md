@@ -1,44 +1,94 @@
-| Method | Route | Auth | RateLimit | Description |
-|--------|------|------|-----------|-------------|
-| GET | `/` | No | No | Health / hello world → `Hello world!` |
-| GET | `/secure` | Yes (`X-API-KEY`) | No | Auth test, echoes `SecretKey` |
-| POST | `/data` | Yes (`X-API-KEY`) | Yes (`post-limit`) | Echoes validated `DataDto`; 400 on invalid body, 429 on limit |
-| GET | `/openapi/v1.json` | No (Dev only) | No | OpenAPI spec via `MapOpenApi()` |
-| GET | `/scalar/v1` | No (Dev only) | No | Scalar UI via `MapScalarApiReference()` |
+# API Endpoints
 
-Auth: 
-* header `X-API-KEY: <SecretKey>` (`Options/ApiKeyAuthenticationOptions.cs:8`). 
-* Missing → 401 (NoResult), 
-* wrong → 401 `Invalid API key`, 
-* unconfigured server key → 401 `API key is not configured...`. 
-* Policy `post-limit` (`Security/RateLimitingExtensions.cs:14`): 
-* fixed-window per IP, 
-* defaults `10 req / 60s` (`appsettings.json:12-16`), 
-* 429 returns `application/problem+json` + `Retry-After` header (exposed via CORS in `Program.cs:21`).
+| Method | Route                | Auth                                   | Rate‑Limit            | Success response                     | Common error responses |
+|--------|----------------------|----------------------------------------|----------------------|--------------------------------------|------------------------|
+| **GET** | `/`                  | No                                     | No                   | `200 OK` – plain text `Hello world!` | – |
+| **GET** | `/secure`            | Yes – header `X-API-KEY`               | No                   | `200 OK` – `Hello secure world! {SecretKey}` | `401 Unauthorized` – missing/invalid API key |
+| **GET** | `/userip`            | Yes – header `X-API-KEY`               | No                   | `200 OK` – JSON with client IP info | `401 Unauthorized` – missing/invalid API key |
+| **POST**| `/data`              | Yes – header `X-API-KEY`               | Yes – policy `post-limit` | `200 OK` – `TurnstileResponse` (token validated) | `400 Bad Request` – invalid `DataDto` or Turnstile failure <br> `429 Too Many Requests` – rate‑limit exceeded |
+| **GET** | `/openapi/v1.json`   | No (only in **Development** environment) | No                | `200 OK` – OpenAPI spec (JSON)      | `404 Not Found` – when not in Development |
+| **GET** | `/scalar/v1`         | No (only in **Development** environment) | No                | `200 OK` – Swagger‑like UI (Scalar) | `404 Not Found` – when not in Development |
 
-Example — secure:
+## Authentication
 
-```http
-GET http://localhost:5023/secure
-X-API-KEY: your-secret-key
+- All protected endpoints require the header **`X-API-KEY`** with the secret key configured on the server (`SecretKey`).
+- The API key must be at least 32 characters; otherwise the server returns **`401 Unauthorized`**.
+
+## Rate Limiting
+
+- The **POST `/data`** endpoint is limited by the policy **`post-limit`** (configured in `RateLimitingOptions`).
+- When the limit is hit the server responds with **`429 Too Many Requests`** and includes a **`Retry-After`** header indicating the number of seconds to wait before retrying.
+
+## Request / Response Details
+
+### `GET /`
+
+- **Response**: `200 OK` with body `Hello world!`.
+
+### `GET /secure`
+
+- **Response**: `200 OK` with body `Hello secure world! {SecretKey}` where `{SecretKey}` is the value from the server configuration.
+
+### `GET /userip`
+
+```json
+{
+  "remote": "client‑ip",
+  "xff": "value‑of‑X‑Forwarded‑For",
+  "xOriginalFor": "value‑of‑X‑Original‑For",
+  "cfConnectingIp": "value‑of‑CF‑Connecting‑IP",
+  "trueClientIp": "value‑of‑True‑Client‑IP"
+}
+```
+- **Response**: 200 OK (JSON). Requires valid API key.
+
+### `POST /data`
+- **Headers**: Content‑Type: application/json, X‑API‑KEY: <your‑key>
+- **Body** (DataDto):
+
+```json
+{
+  "Message": "string (required)",
+  "TurnstileToken": "string (required)"
+}
 ```
 
-Example — data success (200 echoes DTO):
-
-```http
-POST http://localhost:5023/data
-X-API-KEY: your-secret-key
-Content-Type: application/json
-
-{ "message": "Hi!" }
+- **Success** (200 OK) – returns the TurnstileResponse object:
+```json
+{
+  "success": true,
+  "challenge_ts": "2024-01-01T12:34:56Z",
+  "hostname": "example.com",
+  "error-codes": null,
+  "action": null,
+  "cdata": null,
+  "metadata": {
+    "ephemeral_id": "abc123"
+  }
+}
 ```
 
-Example — data invalid (400, needs AddValidation()):
+- **Error** `400 Bad Request` – returned when the DTO fails validation or Cloudflare Turnstile validation fails (e.g., missing/invalid token). The body contains the `TurnstileResponse` with `success: false` and an `error-codes` array.
+- **Error** `429 Too Many Requests` – rate limit exceeded. Header `Retry-After` tells how many seconds to wait; body contains a Problem Details object:
 
-```http
-POST http://localhost:5023/data
-X-API-KEY: your-secret-key
-Content-Type: application/json
-
-{ "message": "" }
+```json
+{
+  "status": 429,
+  "title": "Too Many Requests",
+  "detail": "Rate limit exceeded. 10 requests per 60s.",
+  "type": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/429",
+  "instance": "/data"
+}
 ```
+
+### `GET /openapi/v1.json` (Development only)
+- **Response**: `200 OK` – OpenAPI v3 JSON document generated by MapOpenApi().
+
+### `GET /scalar/v1` (Development only)
+- **Response**: `200 OK` – HTML UI for API exploration (Scalar).
+
+### Notes
+- The /openapi/v1.json and /scalar/v1 endpoints are only mapped when the application runs in Development mode (`app.Environment.IsDevelopment()`).
+- All protected routes (`/secure`, `/userip`, `/data`) require a valid API key; missing or wrong key yields 401.
+- Rate‑limit policy values (`PermitLimit`, `WindowSeconds`, `QueueLimit`) are defined in `RateLimitingOptions` and can be tuned via configuration.
+- The Turnstile verification (`/data`) uses Cloudflare Turnstile; failures result in a 400 with details from TurnstileResponse.
